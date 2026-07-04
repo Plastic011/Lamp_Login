@@ -1,70 +1,65 @@
-# Getting Started with Create React App
+# Lamp Light Effect (React + Framer Motion)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Just the lamp: a click-to-toggle desk lamp with a warm flicker-on light
+cone, glowing bulb, floor spill, and ambient scene bloom.
 
-## Available Scripts
+## Run it
 
-In the project directory, you can run:
+```bash
+npm install
+npm run dev
+```
 
-### `npm start`
+Click the lamp (or press Enter/Space when it's focused) to toggle.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Files
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- `src/Lamp.jsx` — all the animation logic and markup
+- `src/Lamp.css` — layout/positioning for the glow layers and cone
+- `src/App.jsx` — just renders `<Lamp />`
 
-### `npm test`
+## How the light effect is layered
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+From back to front:
 
-### `npm run build`
+1. **`.ambient`** — a huge, very soft radial gradient centered on the
+   lamp that fades in over the whole scene (`opacity` 0 → 1, 1.4s) —
+   this is what makes the room feel lit, not just the lamp itself.
+2. **`.floor-glow`** — a wide blurred ellipse near the base, fades in
+   ~150ms after the bulb starts, like light settling on the floor.
+3. **`.bulb-glow`** — a small blurred radial gradient right at the
+   shade. On toggle-on it runs a **flicker sequence**
+   (`opacity: [0, 0.7, 0.1, 0.9, 0.25, 1, ...]` with matching `times`)
+   to mimic a real bulb stuttering on, then settles into an infinite,
+   very subtle "breathing" loop (±4% scale, ±12% opacity) so the light
+   doesn't feel static while left on.
+4. **`.cone`** — an SVG triangle filled with a `radialGradient` (warm
+   center fading to transparent) plus an `feGaussianBlur` filter for
+   soft edges, with `mix-blend-mode: screen` so it brightens whatever
+   it overlaps instead of sitting on top like a flat shape.
+5. **Shade `<rect>`** — animates `fill` from dark gray to warm cream
+   and gets an SVG glow filter (`feGaussianBlur` + `feMerge`) applied
+   only while lit.
+6. **Pull tab** — `whileTap={{ y: 16, scaleY: 1.18 }}` with a snappy
+   spring, so pressing it visibly tugs the chain down before springing
+   back — independent of the on/off state, so it feels tactile every
+   click.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Customizing
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- **Warmth/intensity:** all the glow colors are `rgba(255, ...)` warm
+  ambers — nudge the alpha values in `Lamp.css` for a brighter or
+  dimmer effect.
+- **Flicker feel:** the keyframe arrays in the `bulb-glow` `animate`
+  prop in `Lamp.jsx` — add more steps for a longer stutter, or remove
+  steps for a cleaner instant-on.
+- **Cone width/spread:** the `<polygon points="170,4 300,300 40,300">`
+  in `Lamp.jsx` — narrower top-point spacing = tighter beam, wider
+  bottom points = broader spread.
+- **Reduced motion:** if you want to respect
+  `prefers-reduced-motion`, wrap the flicker/breathe animations in a
+  media query check and fall back to a plain opacity fade.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+A standalone, zero-build HTML version of this same effect (pure CSS/JS,
+open directly in a browser) is included separately if you just want to
+preview or embed it without React.
